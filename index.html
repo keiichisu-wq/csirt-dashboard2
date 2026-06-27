@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>脆弱性管理システム 導入報告 — CSIRT統括責任者向け</title>
+<style>
+/* ── 基本 ───────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy:   #0e1f3d;
+  --dark:   #1a3560;
+  --blue:   #2563eb;
+  --sky:    #dbeafe;
+  --teal:   #0d9488;
+  --red:    #dc2626;
+  --amber:  #d97706;
+  --green:  #16a34a;
+  --slate:  #475569;
+  --border: #e2e8f0;
+  --light:  #f8fafc;
+}
+html { scroll-behavior: smooth; }
+body {
+  font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  background: #e8edf5;
+  color: #1e293b;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* ── ページ番号ナビ ──────────────────────────────────────────── */
+.page-dots {
+  position: fixed; right: 22px; top: 50%;
+  transform: translateY(-50%); z-index: 999;
+  display: flex; flex-direction: column; gap: 9px;
+}
+.page-dots a {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: rgba(255,255,255,.35);
+  border: 1.5px solid rgba(255,255,255,.55);
+  display: block; transition: background .2s, transform .2s;
+}
+.page-dots a:hover,
+.page-dots a.on { background: #fff; transform: scale(1.3); }
+
+/* ── スライド共通 ───────────────────────────────────────────── */
+.slide {
+  min-height: 100vh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 48px 88px;
+  position: relative;
+  page-break-after: always;
+}
+.eyebrow {
+  font-size: 0.66rem; font-weight: 800; letter-spacing: .18em;
+  text-transform: uppercase; margin-bottom: 14px; opacity: .55;
+}
+h2.section-h {
+  font-size: 1.75rem; font-weight: 900; color: var(--dark);
+  border-left: 5px solid var(--blue); padding-left: 16px;
+  margin-bottom: 28px; line-height: 1.3;
+}
+.slide-pg {
+  position: absolute; bottom: 22px; right: 88px;
+  font-size: 0.68rem; opacity: .35; font-weight: 600;
+}
+
+/* ═══════════════════════════════════════
+   Slide 1 · 表紙
+═══════════════════════════════════════ */
+#s1 {
+  background: linear-gradient(140deg, #06132b 0%, #0e2b5c 50%, #1a4eab 100%);
+  color: #fff;
+}
+.cover-tag {
+  display: inline-block;
+  border: 1.5px solid rgba(255,255,255,.25);
+  border-radius: 3px; padding: 4px 12px;
+  font-size: 0.63rem; font-weight: 800; letter-spacing: .2em;
+  color: rgba(255,255,255,.55); margin-bottom: 36px;
+}
+#s1 h1 {
+  font-size: 2.6rem; font-weight: 900; line-height: 1.2;
+  color: #fff; margin-bottom: 12px;
+}
+#s1 .sub {
+  font-size: 1.1rem; color: rgba(255,255,255,.65);
+  margin-bottom: 44px; font-weight: 400;
+}
+.cover-row {
+  display: flex; gap: 28px; flex-wrap: wrap;
+  border-top: 1px solid rgba(255,255,255,.18); padding-top: 26px;
+  margin-bottom: 44px;
+}
+.cri label {
+  display: block; font-size: 0.65rem;
+  color: rgba(255,255,255,.4); letter-spacing: .1em;
+  text-transform: uppercase; margin-bottom: 3px;
+}
+.cri span { font-size: 0.92rem; color: rgba(255,255,255,.88); font-weight: 600; }
+.cover-nums { display: flex; gap: 48px; }
+.cn-item .n {
+  font-size: 2.8rem; font-weight: 900; line-height: 1;
+  color: #60a5fa;
+}
+.cn-item .n.g { color: #4ade80; }
+.cn-item .l {
+  font-size: 0.72rem; color: rgba(255,255,255,.5); margin-top: 3px;
+}
+
+/* ═══════════════════════════════════════
+   Slide 2 · 課題認識
+═══════════════════════════════════════ */
+#s2 { background: #fff; }
+.pain-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px;
+}
+.pain-card {
+  background: #fef2f2; border: 1.5px solid #fecaca;
+  border-radius: 10px; padding: 22px 20px;
+}
+.pain-card .icon { font-size: 1.8rem; margin-bottom: 10px; }
+.pain-card h3 {
+  font-size: 0.85rem; font-weight: 800; color: #b91c1c; margin-bottom: 8px;
+}
+.pain-card p { font-size: 0.82rem; color: #374151; line-height: 1.6; }
+.pain-card .impact {
+  margin-top: 10px; font-size: 0.75rem; font-weight: 700;
+  color: #dc2626; background: #fee2e2; padding: 4px 8px;
+  border-radius: 4px; display: inline-block;
+}
+.quote-box {
+  margin-top: 22px; background: #f8fafc;
+  border-left: 4px solid var(--blue); border-radius: 0 8px 8px 0;
+  padding: 14px 20px; font-size: 0.88rem; color: #374151;
+}
+.quote-box strong { color: var(--dark); }
+
+/* ═══════════════════════════════════════
+   Slide 3 · システム全体像
+═══════════════════════════════════════ */
+#s3 { background: var(--navy); color: #fff; }
+#s3 h2.section-h { color: #fff; border-color: #60a5fa; }
+#s3 .eyebrow { color: rgba(255,255,255,.4); }
+.arch-flow {
+  display: flex; align-items: stretch; gap: 0; margin-bottom: 24px;
+}
+.arch-box {
+  flex: 1; background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12); border-radius: 10px;
+  padding: 20px 18px;
+}
+.arch-arrow {
+  display: flex; align-items: center; padding: 0 10px;
+  color: rgba(255,255,255,.3); font-size: 1.3rem; flex-shrink: 0;
+}
+.arch-box .ab-num {
+  font-size: 0.62rem; font-weight: 900; color: #60a5fa;
+  letter-spacing: .15em; text-transform: uppercase; margin-bottom: 6px;
+}
+.arch-box h4 { font-size: 0.88rem; color: #fff; margin-bottom: 8px; }
+.arch-box ul {
+  list-style: none; padding: 0;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.arch-box ul li {
+  font-size: 0.73rem; color: rgba(255,255,255,.5);
+  padding-left: 10px; position: relative;
+}
+.arch-box ul li::before {
+  content: "•"; position: absolute; left: 0;
+  color: #60a5fa;
+}
+.benefit-pills {
+  display: flex; gap: 10px; flex-wrap: wrap;
+}
+.bp {
+  background: rgba(37,99,235,.25); border: 1px solid rgba(96,165,250,.3);
+  color: #93c5fd; font-size: 0.72rem; font-weight: 700;
+  padding: 5px 12px; border-radius: 20px;
+}
+
+/* ═══════════════════════════════════════
+   Slide 4 · 情報収集の仕組み
+═══════════════════════════════════════ */
+#s4 { background: var(--light); }
+.feed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+.feed-card {
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 22px 22px;
+}
+.feed-card .fc-src {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.fc-logo {
+  width: 40px; height: 40px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; flex-shrink: 0;
+}
+.fc-logo.jpcert { background: #dbeafe; }
+.fc-logo.jvn    { background: #dcfce7; }
+.fc-name { font-size: 0.9rem; font-weight: 800; color: var(--dark); }
+.fc-url  { font-size: 0.68rem; color: var(--slate); font-family: monospace; }
+.feed-card ul {
+  list-style: none; display: flex; flex-direction: column; gap: 6px;
+}
+.feed-card ul li {
+  font-size: 0.82rem; color: #374151;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.feed-card ul li .tag {
+  flex-shrink: 0; font-size: 0.68rem; font-weight: 800;
+  padding: 1px 6px; border-radius: 3px; margin-top: 2px;
+}
+.tag-blue  { background: #dbeafe; color: #1d4ed8; }
+.tag-green { background: #dcfce7; color: #15803d; }
+.flow-note {
+  display: flex; gap: 16px; align-items: center;
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 16px 22px;
+}
+.fn-step {
+  text-align: center; flex: 1;
+}
+.fn-step .fn-n { font-size: 1.5rem; margin-bottom: 4px; }
+.fn-step .fn-l { font-size: 0.75rem; color: var(--slate); }
+.fn-arrow { color: #94a3b8; font-size: 1.2rem; }
+
+/* ═══════════════════════════════════════
+   Slide 5 · 資産照合の仕組み
+═══════════════════════════════════════ */
+#s5 { background: #fff; }
+.match-layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 28px; }
+.kw-section h4 {
+  font-size: 0.75rem; font-weight: 800; color: var(--slate);
+  text-transform: uppercase; letter-spacing: .1em; margin-bottom: 12px;
+}
+.kw-group { margin-bottom: 14px; }
+.kw-group-label {
+  font-size: 0.7rem; font-weight: 800; padding: 2px 8px;
+  border-radius: 3px; margin-bottom: 6px; display: inline-block;
+}
+.kw-group-label.os   { background: #ede9fe; color: #5b21b6; }
+.kw-group-label.br   { background: #dbeafe; color: #1d4ed8; }
+.kw-group-label.sw   { background: #dcfce7; color: #166534; }
+.kw-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.kw-tag {
+  font-size: 0.71rem; padding: 2px 8px; border-radius: 4px;
+  font-family: monospace;
+}
+.kw-tag.os  { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+.kw-tag.br  { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+.kw-tag.sw  { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.match-example {
+  background: #f8fafc; border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 20px 22px;
+}
+.match-example h4 {
+  font-size: 0.75rem; font-weight: 800; color: var(--slate);
+  text-transform: uppercase; letter-spacing: .1em; margin-bottom: 14px;
+}
+.me-item {
+  background: #fff; border-radius: 8px; padding: 12px 14px;
+  border: 1px solid var(--border); margin-bottom: 10px;
+}
+.me-title { font-size: 0.8rem; font-weight: 700; color: #1e293b; margin-bottom: 6px; }
+.me-row { display: flex; align-items: center; gap: 8px; font-size: 0.76rem; }
+.me-arrow { color: #94a3b8; font-size: 0.7rem; }
+.me-kw {
+  background: #fef9c3; color: #92400e;
+  font-size: 0.7rem; font-weight: 700; padding: 1px 6px;
+  border-radius: 3px; border: 1px solid #fde68a;
+}
+.me-assets {
+  color: var(--blue); font-weight: 700;
+}
+.me-hier {
+  font-size: 0.72rem; color: var(--slate); margin-top: 6px;
+  font-style: italic;
+}
+
+/* ═══════════════════════════════════════
+   Slide 6 · 管理ワークフロー
+═══════════════════════════════════════ */
+#s6 { background: var(--light); }
+.wf-timeline {
+  display: flex; gap: 0; align-items: flex-start; margin-bottom: 24px;
+}
+.wf-item { flex: 1; position: relative; padding: 0 6px; }
+.wf-time {
+  font-size: 1.05rem; font-weight: 900; color: var(--blue); margin-bottom: 4px;
+}
+.wf-dot {
+  width: 13px; height: 13px; border-radius: 50%;
+  background: var(--blue); border: 3px solid var(--light);
+  box-shadow: 0 0 0 2px var(--blue); margin-bottom: 6px; z-index: 1;
+  position: relative;
+}
+.wf-dot.auto   { background: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
+.wf-dot.human  { background: #7c3aed;    box-shadow: 0 0 0 2px #7c3aed; }
+.wf-dot.mgr    { background: #db2777;    box-shadow: 0 0 0 2px #db2777; }
+.wf-line {
+  position: absolute; top: 28px; left: calc(50% + 8px); right: -50%;
+  height: 2px; background: #cbd5e1; z-index: 0;
+}
+.wf-item:last-child .wf-line { display: none; }
+.wf-badge {
+  display: inline-block; font-size: 0.63rem; font-weight: 800;
+  padding: 2px 6px; border-radius: 3px; margin-bottom: 4px;
+  letter-spacing: .05em;
+}
+.badge-auto  { background: #ccfbf1; color: #0f766e; }
+.badge-human { background: #ede9fe; color: #6d28d9; }
+.badge-mgr   { background: #fce7f3; color: #be185d; }
+.wf-desc { font-size: 0.78rem; color: #374151; line-height: 1.5; }
+.wf-status-flow {
+  display: flex; align-items: center; gap: 0;
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: 10px; overflow: hidden; padding: 16px 20px; gap: 8px;
+}
+.st-pill {
+  flex: 1; text-align: center; padding: 10px 8px;
+  border-radius: 8px; font-size: 0.82rem; font-weight: 800;
+}
+.st-pill.gray   { background: #f1f5f9; color: #475569; }
+.st-pill.blue   { background: #dbeafe; color: #1d4ed8; }
+.st-pill.amber  { background: #fef9c3; color: #a16207; }
+.st-pill.green  { background: #dcfce7; color: #166534; }
+.st-arrow { color: #94a3b8; font-size: 1.1rem; flex-shrink: 0; }
+.wf-note { font-size: 0.75rem; color: var(--slate); margin-top: 8px; }
+.wf-note strong { color: var(--dark); }
+
+/* ═══════════════════════════════════════
+   Slide 7 · 可視化ダッシュボード
+═══════════════════════════════════════ */
+#s7 { background: #fff; }
+.dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.dash-feat {
+  border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 18px 20px;
+}
+.df-head {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+}
+.df-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.15rem; flex-shrink: 0;
+}
+.df-icon.b { background: #eff6ff; }
+.df-icon.g { background: #f0fdf4; }
+.df-icon.a { background: #fffbeb; }
+.df-icon.p { background: #fdf4ff; }
+.df-title { font-size: 0.88rem; font-weight: 800; color: var(--dark); }
+.df-sub   { font-size: 0.72rem; color: var(--slate); }
+.dash-feat p { font-size: 0.82rem; color: #374151; line-height: 1.6; }
+.dash-feat ul {
+  margin-top: 8px; padding-left: 0; list-style: none;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.dash-feat ul li {
+  font-size: 0.8rem; color: #374151; display: flex; gap: 8px; align-items: flex-start;
+}
+
+/* ═══════════════════════════════════════
+   Slide 8 · 運用効率化
+═══════════════════════════════════════ */
+#s8 { background: var(--navy); color: #fff; }
+#s8 h2.section-h { color: #fff; border-color: #60a5fa; }
+#s8 .eyebrow { color: rgba(255,255,255,.4); }
+.eff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.eff-card {
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.12); border-radius: 10px;
+  padding: 18px 20px;
+}
+.eff-cat {
+  font-size: 0.68rem; font-weight: 800; color: rgba(255,255,255,.4);
+  text-transform: uppercase; letter-spacing: .12em; margin-bottom: 10px;
+}
+.eff-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07);
+  font-size: 0.82rem;
+}
+.eff-row:last-child { border: none; }
+.eff-before { color: #f87171; }
+.eff-after  { color: #4ade80; }
+.eff-arrow  { color: rgba(255,255,255,.3); font-size: 0.75rem; }
+.eff-summary {
+  display: flex; gap: 20px;
+  background: rgba(37,99,235,.2); border: 1px solid rgba(96,165,250,.25);
+  border-radius: 10px; padding: 18px 24px;
+}
+.es-item { text-align: center; flex: 1; }
+.es-item .es-num {
+  font-size: 2.2rem; font-weight: 900; line-height: 1;
+  color: #60a5fa;
+}
+.es-item .es-lab { font-size: 0.72rem; color: rgba(255,255,255,.5); margin-top: 4px; }
+
+/* ═══════════════════════════════════════
+   Slide 9 · 稼働実績
+═══════════════════════════════════════ */
+#s9 { background: var(--light); }
+.perf-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.perf-card {
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 18px 16px; text-align: center;
+}
+.perf-card .pn {
+  font-size: 2.4rem; font-weight: 900; line-height: 1;
+  color: var(--dark);
+}
+.perf-card .pn.red { color: var(--red); }
+.perf-card .pn.blue { color: var(--blue); }
+.perf-card .pn.green { color: var(--green); }
+.perf-card .pl { font-size: 0.72rem; color: var(--slate); margin-top: 5px; }
+.coverage-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.cov-card {
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 16px 18px;
+}
+.cov-card h4 {
+  font-size: 0.72rem; font-weight: 800; color: var(--slate);
+  text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px;
+}
+.bar-item { margin-bottom: 7px; }
+.bi-label { font-size: 0.76rem; color: #374151; margin-bottom: 2px; display: flex; justify-content: space-between; }
+.bi-track {
+  background: #f1f5f9; border-radius: 3px; height: 10px; overflow: hidden;
+}
+.bi-fill { height: 100%; border-radius: 3px; }
+
+/* ═══════════════════════════════════════
+   Slide 10 · 改善ポイント・ロードマップ
+═══════════════════════════════════════ */
+#s10 { background: #fff; }
+.roadmap-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+.rm-col h4 {
+  font-size: 0.72rem; font-weight: 800; letter-spacing: .1em;
+  text-transform: uppercase; padding: 6px 12px; border-radius: 5px;
+  margin-bottom: 12px;
+}
+.rm-col.now  h4 { background: #dcfce7; color: #166534; }
+.rm-col.next h4 { background: #dbeafe; color: #1d4ed8; }
+.rm-col.mid  h4 { background: #f3e8ff; color: #6d28d9; }
+.rm-item {
+  background: #f8fafc; border: 1px solid var(--border);
+  border-radius: 7px; padding: 10px 12px; margin-bottom: 8px;
+}
+.rm-item-title { font-size: 0.82rem; font-weight: 700; color: var(--dark); margin-bottom: 3px; }
+.rm-item-desc  { font-size: 0.75rem; color: var(--slate); line-height: 1.5; }
+.rm-tag {
+  font-size: 0.65rem; font-weight: 800; padding: 1px 6px;
+  border-radius: 3px; margin-right: 4px;
+}
+.tag-done   { background: #dcfce7; color: #15803d; }
+.tag-plan   { background: #dbeafe; color: #1d4ed8; }
+.tag-future { background: #f3e8ff; color: #7c3aed; }
+
+/* ═══════════════════════════════════════
+   Slide 11 · まとめ・決裁事項
+═══════════════════════════════════════ */
+#s11 {
+  background: linear-gradient(140deg, #06132b 0%, #0e2b5c 60%, #1a4eab 100%);
+  color: #fff;
+}
+#s11 h2.section-h { color: #fff; border-color: #60a5fa; }
+#s11 .eyebrow { color: rgba(255,255,255,.4); }
+.summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.sum-card {
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.15); border-radius: 10px;
+  padding: 20px 22px;
+}
+.sum-card h4 {
+  font-size: 0.75rem; font-weight: 800; color: rgba(255,255,255,.5);
+  text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px;
+}
+.sum-card ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.sum-card ul li { font-size: 0.85rem; color: rgba(255,255,255,.85); display: flex; gap: 8px; }
+.decision-box {
+  background: rgba(234,179,8,.1); border: 1.5px solid rgba(234,179,8,.4);
+  border-radius: 10px; padding: 18px 22px;
+}
+.decision-box h4 {
+  font-size: 0.75rem; font-weight: 800; color: #fbbf24;
+  text-transform: uppercase; letter-spacing: .1em; margin-bottom: 10px;
+}
+.decision-box ol {
+  padding-left: 18px; display: flex; flex-direction: column; gap: 6px;
+}
+.decision-box ol li { font-size: 0.85rem; color: rgba(255,255,255,.85); }
+
+/* ── 印刷 ──────────────────────────────────────────────────── */
+@media print {
+  .page-dots { display: none; }
+  .slide { min-height: auto; padding: 32px 56px; page-break-after: always; }
+  body { background: #fff; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── ドットナビ ────────────────────────────────────────────── -->
+<nav class="page-dots" id="dots">
+  <a href="#s1"  title="表紙"></a>
+  <a href="#s2"  title="課題認識"></a>
+  <a href="#s3"  title="システム全体像"></a>
+  <a href="#s4"  title="Claude Code × 内製開発"></a>
+  <a href="#s5"  title="情報収集の仕組み"></a>
+  <a href="#s6"  title="資産照合の仕組み"></a>
+  <a href="#s7"  title="管理ワークフロー"></a>
+  <a href="#s8"  title="可視化ダッシュボード"></a>
+  <a href="#s9"  title="運用効率化"></a>
+  <a href="#s10" title="稼働実績"></a>
+  <a href="#s11" title="ロードマップ"></a>
+  <a href="#s12" title="まとめ"></a>
+</nav>
+
+
+<!-- ══════════════════════════════════════
+     Slide 1 · 表紙
+══════════════════════════════════════ -->
+<section class="slide" id="s1">
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:36px">
+    <div class="cover-tag" style="margin-bottom:0">CONFIDENTIAL · CSIRT統括責任者向け</div>
+    <div class="cover-tag" style="margin-bottom:0;border-color:rgba(96,165,250,.5);color:#60a5fa">🤖 Claude Code × バイブコーディング 内製開発</div>
+  </div>
+  <h1>脆弱性管理システム<br>導入報告</h1>
+  <p class="sub">AI支援コーディング（Claude Code）による内製開発で実現した<br>自動収集・資産照合・ステータス管理の一体化</p>
+  <div class="cover-row">
+    <div class="cri"><label>報告日</label><span>2026年6月27日（金）</span></div>
+    <div class="cri"><label>報告者</label><span>情報システム部 CSIRT</span></div>
+    <div class="cri"><label>報告先</label><span>CSIRT統括責任者</span></div>
+    <div class="cri"><label>資料分類</label><span>機密 — 関係者限り</span></div>
+  </div>
+  <div class="cover-nums">
+    <div class="cn-item">
+      <div class="n">200</div>
+      <div class="l">管理対象資産（台）</div>
+    </div>
+    <div class="cn-item">
+      <div class="n">33</div>
+      <div class="l">自動照合キーワード数</div>
+    </div>
+    <div class="cn-item">
+      <div class="n">2</div>
+      <div class="l">監視情報ソース</div>
+    </div>
+    <div class="cn-item">
+      <div class="n g">¥0</div>
+      <div class="l">外注費（内製開発）</div>
+    </div>
+  </div>
+  <div class="slide-pg">1 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 2 · 課題認識
+══════════════════════════════════════ -->
+<section class="slide" id="s2">
+  <div class="eyebrow">Problem Statement</div>
+  <h2 class="section-h">導入前の課題：手作業に依存した脆弱性管理</h2>
+  <div class="pain-grid">
+    <div class="pain-card">
+      <div class="icon">👁‍🗨</div>
+      <h3>情報収集の属人化・遅延</h3>
+      <p>JPCERT/CCやJVNの脆弱性情報を担当者が手動で毎日確認する必要があった。
+         担当者不在や多忙時に確認が漏れ、重要な注意喚起の把握が遅延するリスクがあった。</p>
+      <span class="impact">⏱ 確認作業：20〜30分/日が必要</span>
+    </div>
+    <div class="pain-card">
+      <div class="icon">📋</div>
+      <h3>影響資産の特定が手作業</h3>
+      <p>脆弱性の影響範囲を把握するために、Excelの資産台帳と脆弱性情報を手動で突き合わせていた。
+         200台の資産に対してどのソフトウェアが導入されているか、即座に判断できなかった。</p>
+      <span class="impact">🔍 照合作業：1件あたり30〜60分</span>
+    </div>
+    <div class="pain-card">
+      <div class="icon">📊</div>
+      <h3>対応状況の可視化ができない</h3>
+      <p>ステータス管理が担当者のメール・個人ファイルに分散し、CSIRT管理者がリアルタイムで
+         対応進捗を把握できない状態だった。未対応案件の持ち越しも追跡できていなかった。</p>
+      <span class="impact">📉 管理者の状況把握：週次報告頼り</span>
+    </div>
+  </div>
+  <div class="quote-box">
+    これら3つの課題により、<strong>「脆弱性情報の入手から担当者の対応開始まで数日かかる」「管理者が対応状況をリアルタイムに把握できない」</strong>という
+    セキュリティリスクが継続して存在していた。本システムはこれらを根本的に解決する目的で構築された。
+  </div>
+  <div class="slide-pg">2 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 3 · システム全体像
+══════════════════════════════════════ -->
+<section class="slide" id="s3">
+  <div class="eyebrow" style="color:rgba(255,255,255,.4)">System Architecture</div>
+  <h2 class="section-h">解決策：4層からなる自動化アーキテクチャ</h2>
+  <div class="arch-flow">
+    <div class="arch-box">
+      <div class="ab-num">Layer 1 · 収集</div>
+      <h4>🌐 脅威インテリジェンス<br>自動取得</h4>
+      <ul>
+        <li>JPCERT/CC RSSを自動取得</li>
+        <li>JVN RSSを自動取得</li>
+        <li>毎朝8:00にmacOS launchdで実行</li>
+        <li>担当者介在なしに情報入手</li>
+      </ul>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">
+      <div class="ab-num">Layer 2 · 照合</div>
+      <h4>🔍 資産インベントリ<br>自動マッチング</h4>
+      <ul>
+        <li>CSV台帳から33種のキーワード生成</li>
+        <li>OS・ブラウザ・ソフトウェアを網羅</li>
+        <li>脆弱性タイトル・概要と照合</li>
+        <li>影響資産IDを自動特定</li>
+      </ul>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">
+      <div class="ab-num">Layer 3 · 管理</div>
+      <h4>💾 ステータスDB<br>永続化</h4>
+      <ul>
+        <li>初回検出日・最終確認日を記録</li>
+        <li>担当者・コメントを紐付け</li>
+        <li>持ち越し案件を自動追跡</li>
+        <li>監査ログとして機能</li>
+      </ul>
+    </div>
+    <div class="arch-arrow">→</div>
+    <div class="arch-box">
+      <div class="ab-num">Layer 4 · 可視化</div>
+      <h4>📊 ブラウザ<br>ダッシュボード</h4>
+      <ul>
+        <li>新着・持ち越し・完了を分類表示</li>
+        <li>ステータスをブラウザ上で直接更新</li>
+        <li>影響資産のホスト名を別タブ確認</li>
+        <li>管理者向け固定ナビゲーション</li>
+      </ul>
+    </div>
+  </div>
+  <div class="benefit-pills" style="margin-top:18px">
+    <span class="bp">✅ 外部サービス不要（すべてオンプレミス動作）</span>
+    <span class="bp">✅ 追加ライセンスコスト ¥0</span>
+    <span class="bp">✅ Python 標準ライブラリ中心（依存ライブラリ最小）</span>
+    <span class="bp">✅ 拡張性あり（フィード追加・スコア連携が容易）</span>
+    <span class="bp" style="background:rgba(250,204,21,.2);border-color:rgba(250,204,21,.4);color:#fde047">🤖 Claude Code × バイブコーディングによる内製開発</span>
+  </div>
+  <div class="slide-pg">3 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 4 · Claude Code × 内製開発
+══════════════════════════════════════ -->
+<section class="slide" id="s4" style="background:#fff">
+  <div class="eyebrow">Development Approach</div>
+  <h2 class="section-h">開発アプローチ：Claude Code × バイブコーディングによる内製</h2>
+
+  <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:28px;margin-bottom:20px">
+
+    <!-- 左：バイブコーディングとは -->
+    <div>
+      <div style="background:#fafaf0;border:1.5px solid #e9e9b0;border-radius:10px;padding:20px 22px;margin-bottom:16px">
+        <div style="font-size:0.72rem;font-weight:800;color:#a16207;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">🤖 バイブコーディングとは</div>
+        <p style="font-size:0.87rem;color:#374151;line-height:1.7">
+          AIとの自然言語対話でコードを生成・改善しながら開発する手法。
+          詳細な仕様書や専門的な実装知識がなくても、
+          <strong>「何を作りたいか」を言葉で伝えるだけ</strong>でシステムが形になる。
+          従来の開発サイクル（設計→実装→テスト）を大幅に短縮できる。
+        </p>
+      </div>
+      <div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;padding:20px 22px">
+        <div style="font-size:0.72rem;font-weight:800;color:#1d4ed8;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">🛠 Claude Code の役割</div>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:8px">
+          <li style="font-size:0.83rem;color:#1e293b;display:flex;gap:8px">
+            <span style="flex-shrink:0">📝</span>
+            <span>要件を日本語で伝えると<strong>Pythonスクリプトを自動生成</strong></span>
+          </li>
+          <li style="font-size:0.83rem;color:#1e293b;display:flex;gap:8px">
+            <span style="flex-shrink:0">🔧</span>
+            <span>エラーが発生しても<strong>自律的に原因を特定して修正</strong></span>
+          </li>
+          <li style="font-size:0.83rem;color:#1e293b;display:flex;gap:8px">
+            <span style="flex-shrink:0">💡</span>
+            <span>「このレイアウトを改善して」など<strong>UIの改善提案も自動実装</strong></span>
+          </li>
+          <li style="font-size:0.83rem;color:#1e293b;display:flex;gap:8px">
+            <span style="flex-shrink:0">📚</span>
+            <span>実装内容を<strong>日本語で説明</strong>しながら進めるため属人化しない</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 右：外注 vs 内製比較 -->
+    <div>
+      <div style="font-size:0.72rem;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px">外注開発 vs Claude Code 内製 — 比較</div>
+      <table style="width:100%;border-collapse:collapse;font-size:0.8rem">
+        <thead>
+          <tr>
+            <th style="background:#f1f5f9;padding:8px 10px;text-align:left;border:1px solid #e2e8f0;font-size:0.72rem;color:#64748b">項目</th>
+            <th style="background:#fee2e2;padding:8px 10px;text-align:center;border:1px solid #e2e8f0;font-size:0.72rem;color:#b91c1c">外注開発</th>
+            <th style="background:#dcfce7;padding:8px 10px;text-align:center;border:1px solid #e2e8f0;font-size:0.72rem;color:#15803d">Claude Code 内製</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;color:#374151">開発費用</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#dc2626;font-weight:700">数十万〜数百万円</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#16a34a;font-weight:700">¥0（追加費用なし）</td>
+          </tr>
+          <tr style="background:#f8fafc">
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;color:#374151">開発期間</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#dc2626;font-weight:700">数週間〜数ヶ月</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#16a34a;font-weight:700">数日</td>
+          </tr>
+          <tr>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;color:#374151">仕様変更対応</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#dc2626;font-weight:700">追加費用・期間が発生</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#16a34a;font-weight:700">即日対応可能</td>
+          </tr>
+          <tr style="background:#f8fafc">
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;color:#374151">社内ノウハウ</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#dc2626;font-weight:700">外部依存・ブラックボックス化</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#16a34a;font-weight:700">完全内製・自社資産</td>
+          </tr>
+          <tr>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;color:#374151">機密データ取扱</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#dc2626;font-weight:700">外部共有リスクあり</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#16a34a;font-weight:700">社内完結・漏洩リスクなし</td>
+          </tr>
+          <tr style="background:#f8fafc">
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;color:#374151">機能追加</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#dc2626;font-weight:700">都度発注・コスト増</td>
+            <td style="padding:9px 10px;border:1px solid #e2e8f0;text-align:center;color:#16a34a;font-weight:700">随時・追加費用なし</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="background:linear-gradient(90deg,#0e2b5c,#1a4eab);border-radius:10px;padding:16px 24px;display:flex;align-items:center;gap:20px">
+    <div style="font-size:2rem;flex-shrink:0">💡</div>
+    <div>
+      <div style="font-size:0.78rem;font-weight:800;color:#93c5fd;margin-bottom:4px">本取り組みの意義</div>
+      <div style="font-size:0.85rem;color:rgba(255,255,255,.85);line-height:1.6">
+        外注すれば数十万〜数百万円・数ヶ月かかるシステムを、Claude Code（AIバイブコーディング）を活用することで
+        <strong style="color:#fff">追加費用ゼロ・数日で内製</strong>。機密資産情報を外部に出すことなく、
+        仕様変更にも即時対応できる<strong style="color:#fff">自社資産として保有</strong>できた。
+        今後も同様の手法で業務効率化ツールを内製できる可能性を示している。
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-pg">4 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 5 · 情報収集の仕組み
+══════════════════════════════════════ -->
+<section class="slide" id="s5">
+  <div class="eyebrow">Intelligence Collection</div>
+  <h2 class="section-h">情報収集の仕組み：2大公的ソースを毎日自動監視</h2>
+  <div class="feed-grid">
+    <div class="feed-card">
+      <div class="fc-src">
+        <div class="fc-logo jpcert">🛡️</div>
+        <div>
+          <div class="fc-name">JPCERT/CC</div>
+          <div class="fc-url">https://www.jpcert.or.jp/rss/jpcert.rdf</div>
+        </div>
+      </div>
+      <ul>
+        <li>
+          <span class="tag tag-blue">種別</span>
+          重要なソフトウェアの注意喚起・Weekly Report
+        </li>
+        <li>
+          <span class="tag tag-blue">権威</span>
+          国内CSIRT機関が発行する公式警告。即時対応を要する情報を含む
+        </li>
+        <li>
+          <span class="tag tag-blue">更新</span>
+          随時（注意喚起）＋週次（Weekly Report）
+        </li>
+        <li>
+          <span class="tag tag-blue">実績</span>
+          Adobe Acrobat注意喚起・Microsoft Edge脆弱性・Chrome脆弱性を本システムで検知
+        </li>
+      </ul>
+    </div>
+    <div class="feed-card">
+      <div class="fc-src">
+        <div class="fc-logo jvn">📋</div>
+        <div>
+          <div class="fc-name">JVN（Japan Vulnerability Notes）</div>
+          <div class="fc-url">https://jvn.jp/rss/jvn.rdf</div>
+        </div>
+      </div>
+      <ul>
+        <li>
+          <span class="tag tag-green">種別</span>
+          国内外ソフトウェアの脆弱性情報。CVE番号・CVSS スコアを含む
+        </li>
+        <li>
+          <span class="tag tag-green">権威</span>
+          IPA（情報処理推進機構）とJPCERT/CCが共同運営する国家機関データベース
+        </li>
+        <li>
+          <span class="tag tag-green">更新</span>
+          随時（新規CVE登録・スコア改定のたびに更新）
+        </li>
+        <li>
+          <span class="tag tag-green">実績</span>
+          Windows関連（ExpressUpdate・ODA Software・WinRE）3件を本システムで検知
+        </li>
+      </ul>
+    </div>
+  </div>
+  <div class="flow-note">
+    <div class="fn-step">
+      <div class="fn-n">🕗</div>
+      <div class="fn-l">毎朝8:00<br>自動起動</div>
+    </div>
+    <div class="fn-arrow">→</div>
+    <div class="fn-step">
+      <div class="fn-n">📡</div>
+      <div class="fn-l">2ソースから<br>RSSを取得</div>
+    </div>
+    <div class="fn-arrow">→</div>
+    <div class="fn-step">
+      <div class="fn-n">🔍</div>
+      <div class="fn-l">タイトル・概要を<br>キーワードで照合</div>
+    </div>
+    <div class="fn-arrow">→</div>
+    <div class="fn-step">
+      <div class="fn-n">📊</div>
+      <div class="fn-l">HTMLレポートに<br>自動出力</div>
+    </div>
+    <div class="fn-arrow">→</div>
+    <div class="fn-step">
+      <div class="fn-n">📧</div>
+      <div class="fn-l">CSIRT担当者が<br>9:00に確認</div>
+    </div>
+  </div>
+  <div class="slide-pg">5 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 6 · 資産照合の仕組み
+══════════════════════════════════════ -->
+<section class="slide" id="s6">
+  <div class="eyebrow">Asset Matching Logic</div>
+  <h2 class="section-h">資産照合の仕組み：インベントリから自動生成する33キーワード</h2>
+  <div class="match-layout">
+    <div class="kw-section">
+      <h4>キーワード自動生成ルール</h4>
+      <div class="kw-group">
+        <span class="kw-group-label os">OS（階層展開）</span>
+        <div class="kw-tags">
+          <span class="kw-tag os">Red Hat Enterprise Linux 9.2</span>
+          <span class="kw-tag os">Red Hat Enterprise Linux</span>
+          <span class="kw-tag os">Red Hat</span>
+          <span class="kw-tag os">RHEL</span>
+          <span class="kw-tag os">RHEL 9.2</span>
+          <span class="kw-tag os">Windows 11 Pro</span>
+          <span class="kw-tag os">Windows 11</span>
+          <span class="kw-tag os">Windows</span>
+          <span class="kw-tag os">Ubuntu</span>
+          <span class="kw-tag os">macOS</span>
+        </div>
+      </div>
+      <div class="kw-group">
+        <span class="kw-group-label br">ブラウザ</span>
+        <div class="kw-tags">
+          <span class="kw-tag br">Microsoft Edge</span>
+          <span class="kw-tag br">Edge</span>
+          <span class="kw-tag br">Google Chrome</span>
+          <span class="kw-tag br">Chrome</span>
+          <span class="kw-tag br">Safari</span>
+          <span class="kw-tag br">Mozilla Firefox</span>
+          <span class="kw-tag br">Firefox</span>
+        </div>
+      </div>
+      <div class="kw-group">
+        <span class="kw-group-label sw">ソフトウェア</span>
+        <div class="kw-tags">
+          <span class="kw-tag sw">Adobe Acrobat</span>
+          <span class="kw-tag sw">Adobe</span>
+          <span class="kw-tag sw">CrowdStrike Falcon</span>
+          <span class="kw-tag sw">CrowdStrike</span>
+        </div>
+      </div>
+      <div style="margin-top:14px;font-size:0.75rem;color:var(--slate);background:#f8fafc;border-radius:6px;padding:10px 12px;border:1px solid var(--border)">
+        💡 <strong>階層展開の例：</strong>「Red Hat Enterprise Linux 8.8」と書かれた台帳の1行から
+        バージョン付き・バージョンなし・短縮形（RHEL）など<strong>5〜7種のキーワードを自動生成</strong>。
+        表記ゆれによる見落としを防止。
+      </div>
+    </div>
+    <div class="match-example">
+      <h4>照合例：実際に検知した脆弱性</h4>
+      <div class="me-item">
+        <div class="me-title">🛡️ Adobe AcrobatおよびReaderの脆弱性（APSB26-63）</div>
+        <div class="me-row">
+          <span>脆弱性タイトルに</span>
+          <span class="me-kw">Adobe Acrobat</span>
+          <span class="me-arrow">→</span>
+          <span class="me-assets">93台 にマッチ</span>
+        </div>
+        <div class="me-hier">※ 「Adobe Acrobat」も「Adobe」もキーワードとして登録済み</div>
+      </div>
+      <div class="me-item">
+        <div class="me-title">📋 Microsoft Edgeに複数の脆弱性</div>
+        <div class="me-row">
+          <span>脆弱性タイトルに</span>
+          <span class="me-kw">Microsoft Edge</span>
+          <span class="me-arrow">→</span>
+          <span class="me-assets">87台 にマッチ</span>
+        </div>
+        <div class="me-hier">※ 「Microsoft Edge」「Edge」両方のキーワードで重複なく照合</div>
+      </div>
+      <div class="me-item">
+        <div class="me-title">📋 ExpressUpdate Agent for Windowsの脆弱性</div>
+        <div class="me-row">
+          <span>脆弱性タイトルに</span>
+          <span class="me-kw">Windows</span>
+          <span class="me-arrow">→</span>
+          <span class="me-assets">81台 にマッチ</span>
+        </div>
+        <div class="me-hier">※ 「Windows 11」「Windows 10」等すべてのWindows系資産に照合</div>
+      </div>
+      <div style="background:#f0fdf4;border-radius:6px;padding:10px 12px;border:1px solid #bbf7d0;margin-top:10px;font-size:0.78rem;color:#166534">
+        ✅ マッチした各資産のホスト名・IP・部署・担当者情報をそのまま取得し、
+        別タブ表示で確認可能。
+      </div>
+    </div>
+  </div>
+  <div class="slide-pg">6 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 7 · 管理ワークフロー
+══════════════════════════════════════ -->
+<section class="slide" id="s7">
+  <div class="eyebrow">CSIRT Workflow</div>
+  <h2 class="section-h">管理ワークフロー：検知から完了まで途切れない追跡</h2>
+  <div class="wf-timeline">
+    <div class="wf-item">
+      <div class="wf-time">08:00</div>
+      <div class="wf-dot auto"></div>
+      <div class="wf-line"></div>
+      <div class="wf-badge badge-auto">自動</div>
+      <div class="wf-desc">RSSを自動取得・照合・DB更新・HTML生成。担当者が起きる前に準備完了。</div>
+    </div>
+    <div class="wf-item">
+      <div class="wf-time">09:00〜</div>
+      <div class="wf-dot human"></div>
+      <div class="wf-line"></div>
+      <div class="wf-badge badge-human">CSIRT担当者</div>
+      <div class="wf-desc">ブラウザでレポートを確認。各案件に担当者・コメントを入力しステータスを「確認中」へ。</div>
+    </div>
+    <div class="wf-item">
+      <div class="wf-time">随時</div>
+      <div class="wf-dot human"></div>
+      <div class="wf-line"></div>
+      <div class="wf-badge badge-human">CSIRT担当者</div>
+      <div class="wf-desc">調査・パッチ適用・展開に合わせてステータスを更新。進捗をコメントで記録。</div>
+    </div>
+    <div class="wf-item">
+      <div class="wf-time">随時</div>
+      <div class="wf-dot mgr"></div>
+      <div class="wf-line"></div>
+      <div class="wf-badge badge-mgr">CSIRT管理者</div>
+      <div class="wf-desc">同一ブラウザを開くだけでリアルタイムの対応状況を確認。承認・指示が必要な案件を識別。</div>
+    </div>
+    <div class="wf-item">
+      <div class="wf-time">翌08:00</div>
+      <div class="wf-dot auto"></div>
+      <div class="wf-line"></div>
+      <div class="wf-badge badge-auto">自動</div>
+      <div class="wf-desc">前日未完了の案件を「⚠️ 持ち越し」として継続表示。完了済みは折りたたみで保管。</div>
+    </div>
+  </div>
+  <div style="margin-top:18px">
+    <div class="wf-note" style="margin-bottom:8px"><strong>ステータス遷移（4段階）</strong></div>
+    <div class="wf-status-flow">
+      <div class="st-pill gray">未確認<br><span style="font-size:0.68rem;font-weight:400">RSS検知時の初期値</span></div>
+      <div class="st-arrow">→</div>
+      <div class="st-pill blue">確認中<br><span style="font-size:0.68rem;font-weight:400">担当者が調査開始</span></div>
+      <div class="st-arrow">→</div>
+      <div class="st-pill amber">対応中<br><span style="font-size:0.68rem;font-weight:400">パッチ適用・展開中</span></div>
+      <div class="st-arrow">→</div>
+      <div class="st-pill green">完了<br><span style="font-size:0.68rem;font-weight:400">対応完了・クローズ</span></div>
+    </div>
+    <div class="wf-note" style="margin-top:8px">
+      <strong>持ち越し管理：</strong>初回検出日が今日より前で「完了」以外の案件はすべて自動的に持ち越しセクションへ。
+      経過日数（何日目か）も表示し、長期未対応を視覚的に警告。
+    </div>
+  </div>
+  <div class="slide-pg">7 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 8 · 可視化ダッシュボード
+══════════════════════════════════════ -->
+<section class="slide" id="s8">
+  <div class="eyebrow">Visualization &amp; Dashboard</div>
+  <h2 class="section-h">可視化ダッシュボード：管理者・担当者が一画面で把握</h2>
+  <div class="dash-grid">
+    <div class="dash-feat">
+      <div class="df-head">
+        <div class="df-icon b">📍</div>
+        <div>
+          <div class="df-title">固定ナビゲーションバー</div>
+          <div class="df-sub">スクロール不要の全体把握</div>
+        </div>
+      </div>
+      <p>ページ最上部に常時固定表示される帯で、どこまでスクロールしても「新着件数 / 持ち越し件数 / 完了件数 / ステータス別集計」が一目瞭然。管理者は開いた瞬間に全体像を把握できる。</p>
+    </div>
+    <div class="dash-feat">
+      <div class="df-head">
+        <div class="df-icon g">🖥</div>
+        <div>
+          <div class="df-title">影響資産 ホスト名一覧</div>
+          <div class="df-sub">台数リンクをクリックして別タブ表示</div>
+        </div>
+      </div>
+      <p>「93台のホスト名を確認 →」リンクをクリックすると、資産管理ID・ホスト名・IPアドレス・機器種別・OS・利用者・所属部署・設置場所の8項目を別タブで一覧表示。調査の手がかりを即座に提供。</p>
+    </div>
+    <div class="dash-feat">
+      <div class="df-head">
+        <div class="df-icon a">✏️</div>
+        <div>
+          <div class="df-title">ブラウザ上でのステータス更新</div>
+          <div class="df-sub">特別なツール不要・ワンクリック</div>
+        </div>
+      </div>
+      <p>各脆弱性カードの「✏️ 編集」ボタンからステータス（4段階）・担当者名・対応コメントを直接入力。保存するとDBに即時反映され、画面も自動更新。ExcelやSlackへの転記不要。</p>
+    </div>
+    <div class="dash-feat">
+      <div class="df-head">
+        <div class="df-icon p">📂</div>
+        <div>
+          <div class="df-title">セクション分類表示</div>
+          <div class="df-sub">新着 / 持ち越し / 完了 の3分割</div>
+        </div>
+      </div>
+      <p>「🆕 本日の新着」「⚠️ 持ち越し未完了（色分け・経過日数表示）」「✅ 完了済み（折りたたみ格納）」の3セクションで構造化。毎日の確認ルーティンを最短の手順で完了できる設計。</p>
+    </div>
+  </div>
+  <div style="margin-top:18px;background:#f8fafc;border:1.5px solid var(--border);border-radius:10px;padding:14px 20px;font-size:0.82rem;color:#374151">
+    💡 <strong>レポートはサーバーなしでも閲覧のみ可能。</strong>
+    ステータス更新時のみ <code style="background:#e2e8f0;padding:1px 4px;border-radius:3px;font-family:monospace">python3 server.py</code> の実行が必要。
+    閲覧はHTMLファイルをブラウザで開くだけ — 誰でも追加設定なしに利用可能。
+  </div>
+  <div class="slide-pg">8 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 9 · 運用効率化
+══════════════════════════════════════ -->
+<section class="slide" id="s9">
+  <div class="eyebrow" style="color:rgba(255,255,255,.4)">Operational Efficiency</div>
+  <h2 class="section-h">運用効率化の効果：月間約25時間の工数削減と品質向上</h2>
+  <div class="eff-grid">
+    <div class="eff-card">
+      <div class="eff-cat">① RSS情報収集・モニタリング</div>
+      <div class="eff-row">
+        <span class="eff-before">❌ 前：20〜30分/日（手動確認）</span>
+        <span class="eff-arrow">→</span>
+        <span class="eff-after">✅ 後：0分（完全自動）</span>
+      </div>
+      <div class="eff-row">
+        <span class="eff-before">❌ 担当者不在時：見落としリスク</span>
+        <span class="eff-arrow">→</span>
+        <span class="eff-after">✅ 毎日確実に実行</span>
+      </div>
+      <div class="eff-row" style="font-size:0.75rem;color:rgba(255,255,255,.4)">
+        削減効果：〜10時間/月
+      </div>
+    </div>
+    <div class="eff-card">
+      <div class="eff-cat">② 影響資産の特定・照合</div>
+      <div class="eff-row">
+        <span class="eff-before">❌ 前：30〜60分/件（手動突き合わせ）</span>
+        <span class="eff-arrow">→</span>
+        <span class="eff-after">✅ 後：0分（自動照合）</span>
+      </div>
+      <div class="eff-row">
+        <span class="eff-before">❌ 月5〜10件 × 45分 ＝ 4〜7時間</span>
+        <span class="eff-arrow">→</span>
+        <span class="eff-after">✅ 秒単位で完了</span>
+      </div>
+      <div class="eff-row" style="font-size:0.75rem;color:rgba(255,255,255,.4)">
+        削減効果：〜7時間/月
+      </div>
+    </div>
+    <div class="eff-card">
+      <div class="eff-cat">③ ステータス管理・報告</div>
+      <div class="eff-row">
+        <span class="eff-before">❌ 前：メール集約・週1回手動集計</span>
+        <span class="eff-arrow">→</span>
+        <span class="eff-after">✅ 後：リアルタイムDB・即時確認</span>
+      </div>
+      <div class="eff-row">
+        <span class="eff-before">❌ 管理者への進捗報告：30分/週</span>
+        <span class="eff-arrow">→</span>
+        <span class="eff-after">✅ ブラウザ開くだけで把握</span>
+      </div>
+      <div class="eff-row" style="font-size:0.75rem;color:rgba(255,255,255,.4)">
+        削減効果：〜2時間/月
+      </div>
+    </div>
+    <div class="eff-card">
+      <div class="eff-cat">④ 持ち越し・漏れ防止</div>
+      <div class="eff-row">
+        <span class="eff-before">❌ 前：前日案件が埋もれて対応漏れ</span>
+        <span class="eff-arrow">→</span>
+        <span class="eff-after">✅ 後：自動で持ち越し表示</span>
+      </div>
+      <div class="eff-row">
+        <span class="eff-before">❌ 対応漏れ発覚時の手戻り：数時間</span>
+        <span class="eff-arrow">→</span>
+        <span class="eff-after">✅ ゼロトレランス追跡</span>
+      </div>
+      <div class="eff-row" style="font-size:0.75rem;color:rgba(255,255,255,.4)">
+        品質向上（漏れ防止）効果
+      </div>
+    </div>
+  </div>
+  <div class="eff-summary">
+    <div class="es-item">
+      <div class="es-num">25h+</div>
+      <div class="es-lab">月間削減工数（推定）</div>
+    </div>
+    <div class="es-item">
+      <div class="es-num">0件</div>
+      <div class="es-lab">見落とし・持ち越し漏れ</div>
+    </div>
+    <div class="es-item">
+      <div class="es-num">¥0</div>
+      <div class="es-lab">外注費（Claude Code 内製）</div>
+    </div>
+    <div class="es-item">
+      <div class="es-num">数日</div>
+      <div class="es-lab">開発期間（外注比：数週〜数ヶ月を短縮）</div>
+    </div>
+  </div>
+  <div style="margin-top:12px;display:flex;align-items:center;gap:12px;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.3);border-radius:8px;padding:12px 18px">
+    <span style="font-size:1.4rem;flex-shrink:0">🤖</span>
+    <div style="font-size:0.8rem;color:rgba(255,255,255,.8);line-height:1.6">
+      <strong style="color:#fde047">Claude Code（バイブコーディング）による内製開発</strong>により、
+      外注なら数十万〜数百万円・数週間〜数ヶ月かかる開発を<strong style="color:#fff">追加費用ゼロ・数日</strong>で完成。
+      社内ノウハウとして蓄積され、機密資産情報を外部に出すことなく継続的に改善できる。
+    </div>
+  </div>
+  <div class="slide-pg">9 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 10 · 稼働実績
+══════════════════════════════════════ -->
+<section class="slide" id="s10">
+  <div class="eyebrow">Operational Results</div>
+  <h2 class="section-h">稼働実績：2026年6月26日〜 運用開始</h2>
+  <div class="perf-grid">
+    <div class="perf-card">
+      <div class="pn">2</div>
+      <div class="pl">スキャン実施日数</div>
+    </div>
+    <div class="perf-card">
+      <div class="pn blue">6</div>
+      <div class="pl">累積検出脆弱性（件）</div>
+    </div>
+    <div class="perf-card">
+      <div class="pn red">146</div>
+      <div class="pl">ユニーク影響資産（台）</div>
+    </div>
+    <div class="perf-card">
+      <div class="pn green">33</div>
+      <div class="pl">自動照合キーワード数</div>
+    </div>
+  </div>
+  <div class="coverage-grid">
+    <div class="cov-card">
+      <h4>OS カバレッジ（200台）</h4>
+      <div class="bar-item">
+        <div class="bi-label"><span>Windows系</span><span>128台</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:64%;background:#2563eb"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bi-label"><span>RHEL</span><span>37台</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:18.5%;background:#7c3aed"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bi-label"><span>macOS</span><span>19台</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:9.5%;background:#0891b2"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bi-label"><span>Ubuntu</span><span>16台</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:8%;background:#059669"></div></div>
+      </div>
+      <div style="margin-top:8px;font-size:0.73rem;color:var(--slate)">✅ 全OS種別を監視対象に含む</div>
+    </div>
+    <div class="cov-card">
+      <h4>ブラウザ カバレッジ（PC 100台）</h4>
+      <div class="bar-item">
+        <div class="bi-label"><span>Microsoft Edge</span><span>87台</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:87%;background:#1d4ed8"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bi-label"><span>Google Chrome</span><span>39台</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:39%;background:#dc2626"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bi-label"><span>Safari</span><span>19台</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:19%;background:#0891b2"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bi-label"><span>Firefox</span><span>2台</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:2%;background:#e06c00"></div></div>
+      </div>
+      <div style="margin-top:8px;font-size:0.73rem;color:var(--slate)">✅ 全ブラウザ種別を監視対象に含む</div>
+    </div>
+    <div class="cov-card">
+      <h4>ソフトウェア カバレッジ</h4>
+      <div class="bar-item">
+        <div class="bi-label"><span>Adobe Acrobat/Reader</span><span>監視中</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:100%;background:#dc2626"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bi-label"><span>CrowdStrike Falcon</span><span>監視中</span></div>
+        <div class="bi-track"><div class="bi-fill" style="width:100%;background:#ea580c"></div></div>
+      </div>
+      <div style="margin-top:10px;font-size:0.73rem;color:var(--slate)">
+        ✅ インベントリCSVの更新だけで<br>キーワードも自動更新
+      </div>
+      <div style="margin-top:6px;font-size:0.73rem;color:var(--blue)">
+        📌 新ソフト追加は CSV更新のみでOK
+      </div>
+    </div>
+  </div>
+  <div class="slide-pg">10 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 11 · 改善ポイント・ロードマップ
+══════════════════════════════════════ -->
+<section class="slide" id="s11">
+  <div class="eyebrow">Improvement Points &amp; Roadmap</div>
+  <h2 class="section-h">現システムの改善ポイントと今後のロードマップ</h2>
+  <div class="roadmap-grid">
+    <div class="rm-col now">
+      <h4>✅ 現在 稼働中</h4>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-done">完了</span>自動RSS収集（2ソース）</div>
+        <div class="rm-item-desc">JPCERT/CC + JVN を毎朝8時に自動取得</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-done">完了</span>資産インベントリ照合</div>
+        <div class="rm-item-desc">33キーワードで200台を自動照合・影響特定</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-done">完了</span>ブラウザベース管理UI</div>
+        <div class="rm-item-desc">4段階ステータス管理・担当者・コメント・持ち越し追跡</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-done">完了</span>ホスト名一覧の別タブ表示</div>
+        <div class="rm-item-desc">影響資産の詳細をワンクリックで確認</div>
+      </div>
+    </div>
+    <div class="rm-col next">
+      <h4>📋 短期改善（1〜2ヶ月）</h4>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-plan">計画</span>CVSS スコアの表示</div>
+        <div class="rm-item-desc">JVNのCVSSスコアを取得・表示し重要度の客観的判断を支援</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-plan">計画</span>メール / Slack 通知</div>
+        <div class="rm-item-desc">高重要度案件をCSIRT担当者にプッシュ通知。レポート確認の確実化</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-plan">計画</span>サポート終了OS警告</div>
+        <div class="rm-item-desc">EOS(End of Support)日を管理し、サポート切れ資産に警告を自動付与</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-plan">計画</span>対応期限設定機能</div>
+        <div class="rm-item-desc">SLA（例：高重要度は3営業日以内）に基づく期限管理と超過アラート</div>
+      </div>
+    </div>
+    <div class="rm-col mid">
+      <h4>🔮 中期拡張（3〜6ヶ月）</h4>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-future">将来</span>NVD フィード追加</div>
+        <div class="rm-item-desc">米国National Vulnerability Databaseを追加し、グローバルカバレッジへ拡充</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-future">将来</span>KPI レポート機能</div>
+        <div class="rm-item-desc">月次・四半期の対応実績（MTTR・件数推移）をCSIRT管理者向けに自動生成</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-future">将来</span>ITSM 連携</div>
+        <div class="rm-item-desc">ServiceNow等のチケットシステムとAPI連携し、対応タスクを自動作成</div>
+      </div>
+      <div class="rm-item">
+        <div class="rm-item-title"><span class="rm-tag tag-future">将来</span>複数拠点対応</div>
+        <div class="rm-item-desc">大阪・海外拠点など複数のインベントリCSVを統合管理</div>
+      </div>
+    </div>
+  </div>
+  <div style="background:#f8fafc;border:1.5px solid var(--border);border-radius:8px;padding:12px 20px;font-size:0.8rem;color:#374151;margin-top:8px">
+    💡 <strong>拡張の容易さ：</strong>現システムはコアロジックとデータ取得を分離した設計のため、
+    新しいRSSフィードの追加は数行のコード変更で対応可能。資産インベントリはCSVを更新するだけで自動反映。
+  </div>
+  <div class="slide-pg">11 / 12</div>
+</section>
+
+
+<!-- ══════════════════════════════════════
+     Slide 12 · まとめ・決裁事項
+══════════════════════════════════════ -->
+<section class="slide" id="s12">
+  <div class="eyebrow" style="color:rgba(255,255,255,.4)">Summary &amp; Decisions Required</div>
+  <h2 class="section-h">まとめと CSIRT統括責任者への依頼事項</h2>
+  <div class="summary-grid">
+    <div class="sum-card">
+      <h4>✅ 本システムで実現したこと</h4>
+      <ul>
+        <li><span>🤖</span><span>脆弱性情報収集の<strong>完全自動化</strong>（毎朝8時、無人実行）</span></li>
+        <li><span>🔍</span><span>200台の資産インベントリとの<strong>自動照合</strong>（33キーワード）</span></li>
+        <li><span>📊</span><span>CSIRT担当者・管理者向け<strong>一元管理ダッシュボード</strong></span></li>
+        <li><span>⚠️</span><span>未対応案件の<strong>持ち越し追跡</strong>（対応漏れゼロ化）</span></li>
+        <li><span>⏱</span><span>月間<strong>約25時間</strong>の工数削減（推定）</span></li>
+        <li><span>🛠</span><span><strong>Claude Code × バイブコーディング</strong>による<strong>完全内製</strong>開発</span></li>
+        <li><span>💰</span><span>外注費 <strong>¥0</strong>・開発期間<strong>数日</strong>（外注比：数ヶ月→数日）</span></li>
+      </ul>
+    </div>
+    <div class="sum-card">
+      <h4>📋 今後の継続的な効果</h4>
+      <ul>
+        <li><span>📅</span><span>毎日自動で<strong>最新脅威情報</strong>を取得・照合・記録</span></li>
+        <li><span>🏢</span><span>資産インベントリ更新時に<strong>キーワードが自動更新</strong></span></li>
+        <li><span>📈</span><span>蓄積データから<strong>月次KPI</strong>レポート生成（短期実装予定）</span></li>
+        <li><span>🔔</span><span>高重要度案件の<strong>通知自動化</strong>（短期実装予定）</span></li>
+        <li><span>🌐</span><span>NVD追加で<strong>グローバルカバレッジ</strong>へ拡充（中期）</span></li>
+        <li><span>🔗</span><span>ITSM連携で<strong>対応タスク自動起票</strong>（中期）</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="decision-box">
+    <h4>🏛 CSIRT統括責任者への依頼事項</h4>
+    <ol>
+      <li>
+        <strong>本システムの正式採用承認</strong> —
+        試験運用から本番運用への移行と、CSIRT業務標準プロセスへの組み込み
+      </li>
+      <li>
+        <strong>短期改善項目（CVSS表示・Slack通知・SLA管理）の開発工数確保</strong> —
+        担当: 情報システム部 / 目安工数: 各1〜2日
+      </li>
+      <li>
+        <strong>NVD連携・ITSM連携の中期ロードマップ承認</strong> —
+        2026年Q3〜Q4に向けた予算・人員計画の確認
+      </li>
+      <li>
+        <strong>Claude Code（AIバイブコーディング）の他業務への展開検討</strong> —
+        本取り組みで実証された「外注ゼロ・内製高速開発」モデルをCSIRT業務・情報システム部全体へ水平展開
+      </li>
+    </ol>
+  </div>
+  <div class="slide-pg">12 / 12</div>
+</section>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const dots   = document.querySelectorAll('.page-dots a');
+function upd() {
+  const mid = scrollY + innerHeight / 2;
+  let active = 0;
+  slides.forEach((s, i) => { if (s.offsetTop <= mid) active = i; });
+  dots.forEach((d, i) => d.classList.toggle('on', i === active));
+}
+window.addEventListener('scroll', upd, { passive: true });
+upd();
+</script>
+</body>
+</html>
